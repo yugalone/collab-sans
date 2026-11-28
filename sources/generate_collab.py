@@ -601,7 +601,13 @@ def build_single_style(args):
         orig_contours = ops_to_contours(p.value)
         if not orig_contours:
             continue
-        t2pen = T2CharStringPen(glyph.width, glyphSet=None)
+        nominal_w = getattr(topDict.Private, 'nominalWidthX', 0)
+        default_w = getattr(topDict.Private, 'defaultWidthX', 0)
+        if glyph.width == default_w:
+            char_w = None
+        else:
+            char_w = glyph.width - nominal_w
+        t2pen = T2CharStringPen(char_w, glyphSet=None)
         for c in orig_contours:
             rc = round_contour(c, stem_w)
             if not rc:
@@ -628,12 +634,13 @@ def build_single_style(args):
 
     font.save(otf_path)
 
-    # Save WOFF2
-    font.flavor = 'woff2'
-    font.save(woff2_path)
-
     # Convert to TTF
     convert_otf_to_ttf(otf_path, ttf_path)
+
+    # Save TrueType-flavored WOFF2 (industry standard web font format)
+    ttf_font = TTFont(ttf_path)
+    ttf_font.flavor = 'woff2'
+    ttf_font.save(woff2_path)
 
     elapsed = time.time() - t0
     return f"Built CollabSans-{style_suffix} (OTF, TTF, WOFF2) in {elapsed:.1f}s"
